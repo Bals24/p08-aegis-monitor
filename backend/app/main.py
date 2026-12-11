@@ -30,8 +30,8 @@ REQUEST_LATENCY = Histogram(
 async def lifespan(app: FastAPI):
     print(" Aegis Monitor API starting...")
     # Créer les tables au démarrage (évite l'import circulaire)
+    from app.database.models import MonitoredSite, User  # noqa: F401
     from app.database.session import Base, engine
-    from app.database.models import User, MonitoredSite  # noqa: F401
     Base.metadata.create_all(bind=engine)
     
     asyncio.create_task(background_monitoring_task())
