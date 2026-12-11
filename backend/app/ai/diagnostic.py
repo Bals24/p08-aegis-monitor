@@ -5,7 +5,9 @@ import httpx
 logger = logging.getLogger("aegis.ai")
 
 
-async def get_root_cause_analysis(site_name: str, error_msg: str, status_code: int | None) -> str:
+async def get_root_cause_analysis(
+    site_name: str, error_msg: str, status_code: int | None
+) -> str:
     prompt = f"""Tu es un expert SRE. Analyse cette panne en français.
 
 RÈGLES :

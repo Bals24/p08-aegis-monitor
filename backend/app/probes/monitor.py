@@ -12,10 +12,16 @@ from app.database.session import SessionLocal
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("aegis.probes")
 
-AEGIS_SITE_UP = Gauge("aegis_site_up", "1 si le site fonctionne, 0 sinon", ["url", "name"])
-AEGIS_RESPONSE_TIME_SECONDS = Gauge("aegis_response_time_seconds", "Temps de réponse", ["url", "name"])
+AEGIS_SITE_UP = Gauge(
+    "aegis_site_up", "1 si le site fonctionne, 0 sinon", ["url", "name"]
+)
+AEGIS_RESPONSE_TIME_SECONDS = Gauge(
+    "aegis_response_time_seconds", "Temps de réponse", ["url", "name"]
+)
 AEGIS_PROBE_TOTAL = Counter("aegis_probe_total", "Total sondes", ["url", "name"])
-AEGIS_PROBE_FAILURES_TOTAL = Counter("aegis_probe_failures_total", "Total échecs", ["url", "name"])
+AEGIS_PROBE_FAILURES_TOTAL = Counter(
+    "aegis_probe_failures_total", "Total échecs", ["url", "name"]
+)
 AEGIS_MONITORING_SITES_TOTAL = Gauge("aegis_monitoring_sites_total", "Nombre de sites")
 
 
@@ -60,7 +66,9 @@ def load_sites_from_db() -> None:
                     url=site.url,
                     name=site.name,
                     owner_email=site.owner_email,
-                    owner_username=site.owner_username if hasattr(site, "owner_username") else "",
+                    owner_username=(
+                        site.owner_username if hasattr(site, "owner_username") else ""
+                    ),
                 )
             )
         logger.info(f"📦 {len(TARGETS)} sites chargés depuis la BDD")
@@ -121,7 +129,9 @@ async def check_site(state: SiteState) -> None:
 
     try:
         start_time = asyncio.get_event_loop().time()
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True, headers=HEADERS) as client:
+        async with httpx.AsyncClient(
+            timeout=10.0, follow_redirects=True, headers=HEADERS
+        ) as client:
             response = await client.request(state.method, state.url)
             latency = asyncio.get_event_loop().time() - start_time
 
@@ -162,7 +172,9 @@ async def check_site(state: SiteState) -> None:
         AEGIS_SITE_UP.labels(url=state.url, name=state.name).set(0)
 
     if state.response_time_ms is not None:
-        AEGIS_RESPONSE_TIME_SECONDS.labels(url=state.url, name=state.name).set(state.response_time_ms / 1000)
+        AEGIS_RESPONSE_TIME_SECONDS.labels(url=state.url, name=state.name).set(
+            state.response_time_ms / 1000
+        )
 
 
 async def background_monitoring_task() -> None:

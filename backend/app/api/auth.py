@@ -61,9 +61,13 @@ def login(
     form_data: OAuth2PasswordRequestForm = Depends(),  # noqa: B008
     db: Session = Depends(get_db),  # noqa: B008
 ):
-    user = db.query(User).filter(
-        (User.email == form_data.username) | (User.username == form_data.username)
-    ).first()
+    user = (
+        db.query(User)
+        .filter(
+            (User.email == form_data.username) | (User.username == form_data.username)
+        )
+        .first()
+    )
 
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(

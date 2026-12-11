@@ -32,14 +32,16 @@ async def receive_prometheus_alert(request: Request):
             site_state = get_site_by_url(site_url)
             owner_email = site_state.owner_email if site_state else None
 
-            INCIDENT_HISTORY.append({
-                "time": datetime.now(UTC).isoformat(),
-                "status": "firing",
-                "alert": labels.get("alertname", "Unknown"),
-                "target": site_url,
-                "summary": summary,
-                "diagnosis": diagnosis,
-            })
+            INCIDENT_HISTORY.append(
+                {
+                    "time": datetime.now(UTC).isoformat(),
+                    "status": "firing",
+                    "alert": labels.get("alertname", "Unknown"),
+                    "target": site_url,
+                    "summary": summary,
+                    "diagnosis": diagnosis,
+                }
+            )
 
             if owner_email:
                 await send_alert_email(

@@ -42,7 +42,9 @@ async def add_site(
     if any(s.url == site.url for s in TARGETS):
         raise HTTPException(status_code=400, detail="Site déjà surveillé")
 
-    if not save_site_to_db(site.url, site.name, current_user.email, current_user.username):
+    if not save_site_to_db(
+        site.url, site.name, current_user.email, current_user.username
+    ):
         raise HTTPException(status_code=500, detail="Erreur sauvegarde BDD")
 
     TARGETS.append(

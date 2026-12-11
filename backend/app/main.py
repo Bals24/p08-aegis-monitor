@@ -32,8 +32,9 @@ async def lifespan(app: FastAPI):
     # Créer les tables au démarrage (évite l'import circulaire)
     from app.database.models import MonitoredSite, User  # noqa: F401
     from app.database.session import Base, engine
+
     Base.metadata.create_all(bind=engine)
-    
+
     asyncio.create_task(background_monitoring_task())
     yield
     print(" Aegis Monitor API shutting down...")
@@ -94,9 +95,9 @@ async def metrics_middleware(request: Request, call_next):
         endpoint=request.url.path,
         http_status=response.status_code,
     ).inc()
-    REQUEST_LATENCY.labels(
-        method=request.method, endpoint=request.url.path
-    ).observe(time.time() - start_time)
+    REQUEST_LATENCY.labels(method=request.method, endpoint=request.url.path).observe(
+        time.time() - start_time
+    )
     return response
 
 
