@@ -6,8 +6,8 @@ import httpx
 from prometheus_client import Counter, Gauge
 from sqlalchemy.orm import Session
 
-from app.database.session import SessionLocal
 from app.database.models import MonitoredSite
+from app.database.session import SessionLocal
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("aegis.probes")
@@ -20,11 +20,19 @@ AEGIS_MONITORING_SITES_TOTAL = Gauge("aegis_monitoring_sites_total", "Nombre de 
 
 
 class SiteState:
-    def __init__(self, url: str, name: str, owner_email: str = "", owner_username: str = "", method: str = "GET", expected_keyword: str = ""):
+    def __init__(
+        self,
+        url: str,
+        name: str,
+        owner_email: str = "",
+        owner_username: str = "",
+        method: str = "GET",
+        expected_keyword: str = "",
+    ):
         self.url = url
         self.name = name
         self.owner_email = owner_email
-        self.owner_username = owner_username  # NOUVEAU
+        self.owner_username = owner_username
         self.method = method
         self.expected_keyword = expected_keyword
         self.status = "UNKNOWN"
@@ -36,14 +44,13 @@ class SiteState:
         self.diagnosis: str | None = None
 
 
-TARGETS = []
+TARGETS: list[SiteState] = []
 
 HEADERS = {"User-Agent": "AegisMonitor/1.0"}
 
 
-def load_sites_from_db():
+def load_sites_from_db() -> None:
     """Charge les sites depuis la BDD au démarrage."""
-    global TARGETS
     db: Session = SessionLocal()
     try:
         sites = db.query(MonitoredSite).all()
@@ -53,43 +60,43 @@ def load_sites_from_db():
                     url=site.url,
                     name=site.name,
                     owner_email=site.owner_email,
-                    owner_username=site.owner_username if hasattr(site, 'owner_username') else "",
+                    owner_username=site.owner_username if hasattr(site, "owner_username") else "",
                 )
             )
         logger.info(f"📦 {len(TARGETS)} sites chargés depuis la BDD")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(f"❌ Erreur chargement sites BDD : {e}")
     finally:
         db.close()
 
 
-def save_site_to_db(url: str, name: str, owner_email: str, owner_username: str):
+def save_site_to_db(url: str, name: str, owner_email: str, owner_username: str) -> bool:
     """Sauvegarde un site dans la BDD."""
     db: Session = SessionLocal()
     try:
         existing = db.query(MonitoredSite).filter(MonitoredSite.url == url).first()
         if existing:
             return False
-        
+
         new_site = MonitoredSite(
-            url=url, 
-            name=name, 
+            url=url,
+            name=name,
             owner_email=owner_email,
-            owner_username=owner_username  # NOUVEAU
+            owner_username=owner_username,
         )
         db.add(new_site)
         db.commit()
-        logger.info(f"💾 Site sauvegardé : {name} pour {owner_username}")
+        logger.info(f" Site sauvegardé : {name} pour {owner_username}")
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         db.rollback()
-        logger.error(f"❌ Erreur sauvegarde BDD : {e}")
+        logger.error(f" Erreur sauvegarde BDD : {e}")
         return False
     finally:
         db.close()
 
 
-def delete_site_from_db(url: str):
+def delete_site_from_db(url: str) -> bool:
     """Supprime un site de la BDD."""
     db: Session = SessionLocal()
     try:
@@ -97,18 +104,18 @@ def delete_site_from_db(url: str):
         if site:
             db.delete(site)
             db.commit()
-            logger.info(f"🗑️ Site supprimé : {url}")
+            logger.info(f" Site supprimé : {url}")
             return True
         return False
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         db.rollback()
-        logger.error(f"❌ Erreur suppression BDD : {e}")
+        logger.error(f" Erreur suppression BDD : {e}")
         return False
     finally:
         db.close()
 
 
-async def check_site(state: SiteState):
+async def check_site(state: SiteState) -> None:
     state.last_checked_at = datetime.now(UTC).isoformat()
     AEGIS_PROBE_TOTAL.labels(url=state.url, name=state.name).inc()
 
@@ -147,7 +154,7 @@ async def check_site(state: SiteState):
         AEGIS_PROBE_FAILURES_TOTAL.labels(url=state.url, name=state.name).inc()
         AEGIS_SITE_UP.labels(url=state.url, name=state.name).set(0)
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         state.status = "DOWN"
         state.error = f"Erreur: {str(e)[:30]}"
         state.consecutive_failures += 1
@@ -158,11 +165,11 @@ async def check_site(state: SiteState):
         AEGIS_RESPONSE_TIME_SECONDS.labels(url=state.url, name=state.name).set(state.response_time_ms / 1000)
 
 
-async def background_monitoring_task():
+async def background_monitoring_task() -> None:
     load_sites_from_db()
     AEGIS_MONITORING_SITES_TOTAL.set(len(TARGETS))
-    
-    logger.info("🕵️‍♂️ Moteur de surveillance démarré...")
+
+    logger.info(" Moteur de surveillance démarré...")
     while True:
         tasks = [check_site(state) for state in TARGETS]
         await asyncio.gather(*tasks, return_exceptions=True)

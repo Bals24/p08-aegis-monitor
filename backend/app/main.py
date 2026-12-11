@@ -9,9 +9,9 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import Counter, Histogram, make_asgi_app
 
-from app.api.sites import router as sites_router
 from app.api.alerts import router as alerts_router
 from app.api.auth import router as auth_router
+from app.api.sites import router as sites_router
 from app.probes.monitor import background_monitoring_task
 
 REQUEST_COUNT = Counter(
@@ -28,10 +28,15 @@ REQUEST_LATENCY = Histogram(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("🚀 Aegis Monitor API starting...")
+    print(" Aegis Monitor API starting...")
+    # Créer les tables au démarrage (évite l'import circulaire)
+    from app.database.session import Base, engine
+    from app.database.models import User, MonitoredSite  # noqa: F401
+    Base.metadata.create_all(bind=engine)
+    
     asyncio.create_task(background_monitoring_task())
     yield
-    print("👋 Aegis Monitor API shutting down...")
+    print(" Aegis Monitor API shutting down...")
 
 
 app = FastAPI(
@@ -48,12 +53,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Routers
 app.include_router(sites_router)
 app.include_router(alerts_router)
 app.include_router(auth_router)
 
-# Fichiers statiques
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
@@ -61,7 +64,6 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-# Routes pages
 @app.get("/", response_class=HTMLResponse)
 async def root():
     return RedirectResponse(url="/login")
@@ -83,7 +85,6 @@ async def dashboard_page():
     return {"error": "Dashboard file not found"}
 
 
-# Middleware métriques
 @app.middleware("http")
 async def metrics_middleware(request: Request, call_next):
     start_time = time.time()
@@ -99,7 +100,6 @@ async def metrics_middleware(request: Request, call_next):
     return response
 
 
-# Métriques Prometheus
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)
 
