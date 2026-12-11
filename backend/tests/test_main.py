@@ -7,7 +7,7 @@ def test_health_check():
     """Teste si l'API est vivante."""
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "service": "aegis-monitor"}
 
 def test_dashboard_serving():
     """Teste si le tableau de bord est servi."""
