@@ -1,14 +1,43 @@
+
+# ==========================================
+# AEGIS MONITOR - BACKEND DEPENDENCIES
+# Python >= 3.11.5
+# ==========================================
+
+# API & ASGI
 fastapi==0.115.12
 uvicorn==0.34.3
+
+# Configuration & validation
 pydantic-settings==2.8.1
+pydantic[email]==2.11.3
+
+# HTTP & networking
 httpx==0.28.1
+
+# Monitoring & protection
 prometheus-client==0.21.1
 slowapi==0.1.9
-pytest==8.3.5
+
+# Database
 sqlalchemy==2.0.40
 psycopg2-binary==2.9.10
+
+# Authentication & password security
+PyJWT[crypto]==2.15.1
 passlib[bcrypt]==1.7.4
-python-multipart==0.0.20
-pydantic[email]==2.11.3
 bcrypt==4.3.0
-python-jose[cryptography]==3.5.0
+
+# File uploads
+python-multipart==0.0.20
+
+# Testing
+pytest==8.3.5
+
+# ==========================================
+# SECURITY PATCHES - TRANSITIVE DEPENDENCIES
+# ==========================================
+
+brotli==1.2.1
+certifi==2026.11.20
+soupsieve==3.0.4
