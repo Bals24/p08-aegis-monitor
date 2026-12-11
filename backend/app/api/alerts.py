@@ -1,10 +1,12 @@
 import httpx
 from datetime import UTC, datetime
 from fastapi import APIRouter, Request
-from app.core.config import settings
+
+from app.ai.diagnostic import get_root_cause_analysis
+from app.probes.monitor import get_site_by_url
+from app.notifications.email import send_alert_email
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"])
-
 INCIDENT_HISTORY = []
 
 
@@ -17,46 +19,40 @@ async def get_history():
 async def receive_prometheus_alert(request: Request):
     data = await request.json()
     for alert in data.get("alerts", []):
-        status = alert.get("status")
-        labels = alert.get("labels", {})
-        annotations = alert.get("annotations", {})
-        
-        alert_name = labels.get("alertname", "Unknown")
-        severity = labels.get("severity", "warning")
-        summary = annotations.get("summary", "No description")
-        instance = labels.get("instance", labels.get("url", "Unknown"))
-        
-        # Enregistrement dans l'historique pour le dashboard
-        INCIDENT_HISTORY.append({
-            "time": datetime.now(UTC).isoformat(),
-            "status": status,
-            "severity": severity,
-            "alert": alert_name,
-            "target": instance,
-            "summary": summary,
-        })
+        if alert.get("status") == "firing":
+            labels = alert.get("labels", {})
+            annotations = alert.get("annotations", {})
 
-        # Envoi Telegram AVEC LIEN DIRECT VERS LE DASHBOARD
-        if settings.telegram_bot_token and settings.telegram_chat_id:
-            emoji = "🚨" if severity == "critical" else "⚠️"
-            status_emoji = "🔴 EN PANNE" if status == "firing" else "🟢 RÉTABLI"
-            
-            message = (
-                f"{emoji} <b>Aegis Monitor</b>\n\n"
-                f"État : {status_emoji}\n"
-                f"Alerte : {alert_name}\n"
-                f"Site : {instance}\n"
-                f"Détails : {summary}\n\n"
-                f"🔗 <a href='http://localhost:8000'>Ouvrir le Tableau de Bord</a>"
-            )
-            
-            url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage"
-            payload = {
-                "chat_id": settings.telegram_chat_id,
-                "text": message,
-                "parse_mode": "HTML",
-            }
-            async with httpx.AsyncClient() as client:
-                await client.post(url, json=payload)
-                
+            site_url = labels.get("url", "Unknown")
+            site_name = labels.get("name", site_url)
+            summary = annotations.get("summary", "No description")
+
+            # 1. Diagnostic IA
+            diagnosis = await get_root_cause_analysis(site_name, summary, None)
+
+            # 2. Récupérer le propriétaire du site
+            site_state = get_site_by_url(site_url)
+            owner_email = site_state.owner_email if site_state else None
+
+            # 3. Historique
+            INCIDENT_HISTORY.append({
+                "time": datetime.now(UTC).isoformat(),
+                "status": "firing",
+                "alert": labels.get("alertname", "Unknown"),
+                "target": site_url,
+                "summary": summary,
+                "diagnosis": diagnosis,
+            })
+
+            # 4. ENVOI DU MAIL AU PROPRIÉTAIRE (quel qu'il soit)
+            if owner_email:
+                await send_alert_email(
+                    user_email=owner_email,
+                    site_name=site_name,
+                    site_url=site_url,
+                    error_msg=summary,
+                    diagnosis=diagnosis,
+                )
+                print(f"📧 Alerte email envoyée à {owner_email} pour {site_name}")
+
     return {"status": "processed"}

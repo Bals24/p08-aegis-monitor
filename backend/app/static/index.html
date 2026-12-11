@@ -4,485 +4,323 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Aegis Monitor</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231f3a8a%22/><path d=%22M16 6l8 3v6c0 5-3.4 8.6-8 10-4.6-1.400-8-5-8-10V9z%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222.200%22 stroke-linejoin=%22round%22/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #f6f7f9;
-    --surface: #ffffff;
-    --surface-2: #f0f2f5;
-    --border: #dfe3e8;
-    --text: #151a21;
-    --text-2: #56606d;
-    --text-3: #8a93a0;
-    --accent: #2457d6;
-    --accent-hover: #1b47b5;
-    --ok: #12805c;
-    --ok-bg: #e4f4ed;
-    --err: #c62f2f;
-    --err-bg: #fbe9e9;
-    --warn: #b36b00;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e1116;
-      --surface: #151a21;
-      --surface-2: #1b212a;
-      --border: #272e39;
-      --text: #e6e9ee;
-      --text-2: #98a2b0;
-      --text-3: #667080;
-      --accent: #4f7cf0;
-      --accent-hover: #6a91f5;
-      --ok: #3ecf9a;
-      --ok-bg: #12261f;
-      --err: #f26b6b;
-      --err-bg: #2a1618;
-      --warn: #e0a040;
-      color-scheme: dark;
-    }
-  }
+:root{
+  --text:#eaf0ff; --muted:#9fb0d3; --edge:rgba(255,255,255,.11); --panel:rgba(11,20,46,.86); --inner:rgba(255,255,255,.05);
+  --blue:#2f6bff; --blue-hover:#4a7fff; --link:#8db4ff; --ok:#3ddc97; --down:#ff6b6b; --warn:#f5b74a;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Public Sans',system-ui,sans-serif;color:var(--text);font-size:15px;line-height:1.55;min-height:100vh;
+  background:#0a1230 url('/static/images/fond.png') center/cover no-repeat fixed}
+body::before{content:"";position:fixed;inset:0;background:rgba(5,11,30,.72);z-index:0}
+button,input{font:inherit;color:inherit}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.shell{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 24px 64px}
 
-  * { box-sizing: border-box; margin: 0; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 14px;
-    line-height: 1.5;
-    min-height: 100vh;
-  }
-  .mono { font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Barre du haut */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.right{display:flex;align-items:center;gap:16px}
+.who{color:var(--muted)}
+.btn{border:1px solid var(--edge);background:var(--inner);border-radius:6px;padding:8px 14px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn:hover{background:rgba(255,255,255,.1)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--blue-hover);border-color:var(--blue-hover)}
+.btn.danger{color:var(--down);border-color:rgba(255,107,107,.4);background:transparent}
+.btn.danger:hover{background:rgba(255,107,107,.1)}
+.linkbtn{border:0;background:none;color:var(--muted);cursor:pointer;padding:0}
+.linkbtn:hover{color:var(--text);text-decoration:underline}
 
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:10px;backdrop-filter:blur(6px)}
 
-  /* En-tête */
-  header { background: var(--surface); border-bottom: 1px solid var(--border); }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .brand h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-  .brand .sep { width: 1px; height: 20px; background: var(--border); }
-  .brand .sub { color: var(--text-2); font-size: 13px; white-space: nowrap; }
-  .topbar-right { display: flex; align-items: center; gap: 20px; }
-  .refresh { color: var(--text-3); font-size: 12px; white-space: nowrap; }
+/* Résumé */
+.summary{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;padding:30px 34px;margin-top:8px}
+.summary h1{font-size:30px;line-height:1.2;letter-spacing:-.015em}
+.summary h1.bad{color:var(--down)}
+.summary p{color:var(--muted);margin-top:8px}
+.figures{display:flex}
+.fig{padding:0 28px;border-left:1px solid var(--edge);min-width:128px}
+.fig:first-child{border-left:0}
+.fig b{display:block;font-size:30px;font-weight:700;line-height:1.1}
+.fig span{color:var(--muted);font-size:13px}
+.fig.bad b{color:var(--down)}
+.fig.good b{color:var(--ok)}
+@media(max-width:820px){.summary{grid-template-columns:1fr}.fig{padding:0 20px 0 0;border-left:0;min-width:0}.figures{gap:12px}}
 
-  .btn {
-    font: inherit; font-weight: 500; cursor: pointer;
-    border-radius: 6px; padding: 8px 14px; border: 1px solid transparent;
-    transition: background-color .12s, border-color .12s, color .12s;
-  }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-primary:hover { background: var(--accent-hover); }
-  .btn-ghost { background: transparent; color: var(--text-2); border-color: var(--border); }
-  .btn-ghost:hover { color: var(--text); background: var(--surface-2); }
+h2{font-size:19px;margin:40px 0 14px}
+h2 small{font-size:14px;font-weight:400;color:var(--muted);margin-left:8px}
 
-  main { padding: 28px 0 40px; }
+/* Cartes de sites : toutes la même structure et la même hauteur */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:14px;padding:18px 18px 14px;border-top:3px solid var(--ok)}
+.card.down{border-top-color:var(--down)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.head > div{min-width:0}
+.name{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addr{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addr:hover{color:var(--link)}
+.badge{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:5px;background:rgba(61,220,151,.14);color:var(--ok)}
+.down .badge{background:rgba(255,107,107,.15);color:var(--down)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:var(--inner);border-radius:7px;padding:9px 12px}
+.metric span{display:block;font-size:12px;color:var(--muted)}
+.metric b{font-size:18px;font-weight:600}
+.note{height:46px;font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.down .note{color:#ffb4b4}
+.acts{display:flex;align-items:center;gap:16px;padding-top:12px;border-top:1px solid var(--edge);font-size:14px;margin-top:auto}
+.acts button{border:0;background:none;color:var(--link);cursor:pointer;padding:0}
+.acts button:hover,.acts a:hover{text-decoration:underline}
+.acts .stop{margin-left:auto;color:var(--down)}
 
-  /* Indicateurs */
-  .kpis {
-    display: grid; grid-template-columns: repeat(3, 1fr);
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-    margin-bottom: 32px;
-  }
-  .kpi { padding: 20px 24px; }
-  .kpi + .kpi { border-left: 1px solid var(--border); }
-  .kpi-label { color: var(--text-2); font-size: 13px; }
-  .kpi-value { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+/* Historique */
+.log{max-height:440px;overflow-y:auto}
+.inc{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:20px;padding:16px 22px;border-bottom:1px solid var(--edge);align-items:start}
+.inc:last-child{border-bottom:0}
+.when{color:var(--muted);font-size:13px}
+.what{font-weight:600}
+.inc p{font-size:14px;color:var(--muted)}
+.inc .tip{margin-top:6px;font-size:13px;color:#f7d89a}
+.inc .go{font-size:14px;white-space:nowrap}
+@media(max-width:720px){.inc{grid-template-columns:1fr;gap:4px}}
+.empty{padding:34px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:16px;margin-bottom:2px}
+.grid .empty{grid-column:1/-1}
+.foot-note{color:var(--muted);font-size:13px;margin-top:26px}
 
-  /* Sections */
-  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
-  .section-head h2 { font-size: 15px; font-weight: 600; }
-  .section-head .count { color: var(--text-3); font-size: 13px; }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .section + .section { margin-top: 32px; }
-
-  /* Tableau des services */
-  .cols, .row-svc {
-    display: grid;
-    grid-template-columns: 148px minmax(0, 1fr) 110px 120px 40px;
-    gap: 16px; align-items: center; padding: 0 20px;
-  }
-  .cols {
-    height: 38px; background: var(--surface-2); border-bottom: 1px solid var(--border);
-    color: var(--text-2); font-size: 12px; font-weight: 500;
-  }
-  .row-svc { padding-top: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-  .row-svc:last-child { border-bottom: 0; }
-  .row-svc:hover { background: var(--surface-2); }
-  .cols .num, .row-svc .num { text-align: right; }
-
-  .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  .status.up { color: var(--ok); } .status.up .dot { background: var(--ok); }
-  .status.down { color: var(--err); } .status.down .dot { background: var(--err); }
-
-  .svc-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svc-url { color: var(--text-2); font-size: 12.5px; text-decoration: none; word-break: break-all; }
-  .svc-url:hover { color: var(--accent); text-decoration: underline; }
-  .svc-error {
-    margin-top: 8px; padding: 8px 10px; border-radius: 6px;
-    background: var(--err-bg); color: var(--err); font-size: 12px; line-height: 1.45;
-  }
-  .svc-error .fails { margin-top: 2px; opacity: .85; }
-  .metric { font-size: 13px; font-variant-numeric: tabular-nums; }
-  .muted { color: var(--text-3); }
-
-  .icon-btn {
-    width: 28px; height: 28px; display: inline-grid; place-items: center;
-    background: transparent; border: 0; border-radius: 6px; cursor: pointer; color: var(--text-3);
-  }
-  .icon-btn:hover { color: var(--err); background: var(--err-bg); }
-  .icon-btn svg { width: 16px; height: 16px; }
-
-  /* Incidents */
-  #alerts-list { max-height: 420px; overflow-y: auto; }
-  .alert {
-    display: grid; grid-template-columns: 3px minmax(0, 1fr); gap: 16px;
-    padding: 14px 20px 14px 0; border-bottom: 1px solid var(--border);
-  }
-  .alert:last-child { border-bottom: 0; }
-  .alert-bar { border-radius: 0 2px 2px 0; }
-  .alert.firing .alert-bar { background: var(--err); }
-  .alert.resolved .alert-bar { background: var(--ok); }
-  .alert-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .alert-title { font-weight: 600; }
-  .badge { font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 999px; }
-  .alert.firing .badge { background: var(--err-bg); color: var(--err); }
-  .alert.resolved .badge { background: var(--ok-bg); color: var(--ok); }
-  .alert-time { margin-left: auto; color: var(--text-3); font-size: 12px; white-space: nowrap; }
-  .alert-summary { color: var(--text-2); margin-top: 4px; }
-  .alert-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 10px; font-size: 12.5px; color: var(--text-3); }
-  .alert-meta a { color: var(--accent); text-decoration: none; font-weight: 500; }
-  .alert-meta a:hover { text-decoration: underline; }
-  .alert-meta code { color: var(--text-2); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
-
-  .empty { padding: 32px 20px; text-align: center; color: var(--text-3); }
-  .error-banner { padding: 20px; background: var(--err-bg); color: var(--err); text-align: center; }
-  .skeleton { height: 14px; border-radius: 4px; background: var(--surface-2); animation: shimmer 1.4s ease-in-out infinite; }
-  @keyframes shimmer { 50% { opacity: .5; } }
-
-  footer { border-top: 1px solid var(--border); padding: 16px 0; color: var(--text-3); font-size: 12px; }
-  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-
-  /* Modal */
-  .overlay {
-    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
-    background: rgba(10, 13, 18, .55); padding: 16px; z-index: 50;
-  }
-  .overlay.open { display: flex; }
-  .modal {
-    width: 100%; max-width: 420px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 10px; padding: 24px;
-    box-shadow: 0 20px 50px rgba(0,0,0,.25);
-  }
-  .modal h3 { font-size: 16px; font-weight: 600; }
-  .modal p { color: var(--text-2); margin-top: 4px; font-size: 13px; }
-  .field { margin-top: 16px; }
-  .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
-  .field input {
-    width: 100%; font: inherit; color: var(--text); background: var(--bg);
-    border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px;
-  }
-  .field input::placeholder { color: var(--text-3); }
-  .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
-
-  /* Responsive */
-  @media (max-width: 760px) {
-    .wrap { padding: 0 16px; }
-    .brand .sep, .brand .sub, .refresh { display: none; }
-    .kpis { grid-template-columns: 1fr; }
-    .kpi + .kpi { border-left: 0; border-top: 1px solid var(--border); }
-    .cols { display: none; }
-    .row-svc { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
-    .row-svc .c-status { order: 1; }
-    .row-svc .c-main { order: 0; grid-column: 1; }
-    .row-svc .c-lat, .row-svc .c-time { text-align: left; }
-    .row-svc .c-act { grid-column: 2; grid-row: 1; justify-self: end; }
-    .row-svc .c-status { grid-column: 1; }
-    .row-svc .c-lat, .row-svc .c-time { grid-column: 1; }
-    .alert-time { margin-left: 0; width: 100%; }
-  }
-  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+/* Fenêtres */
+dialog{margin:auto;border:1px solid var(--edge);border-radius:12px;padding:28px;width:min(500px,92vw);background:#0d1836;color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(3,7,20,.7)}
+dialog h3{font-size:20px}
+dialog .sub{color:var(--muted);font-size:14px;margin:4px 0 6px;word-break:break-all}
+label{display:block;font-weight:500;margin:16px 0 6px}
+input{width:100%;border:1px solid var(--edge);border-radius:6px;padding:10px 12px;background:rgba(255,255,255,.06)}
+input::placeholder{color:#6f81a8}
+input:focus{outline:2px solid var(--link);border-color:transparent}
+#form-error{color:var(--down);font-size:14px;margin-top:12px;min-height:20px}
+.dfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 4px}
+.box{margin-top:14px;padding:12px 14px;border-radius:7px;font-size:14px;word-break:break-word}
+.box b{display:block;font-size:13px;margin-bottom:2px}
+.box.err{background:rgba(255,107,107,.12);color:#ffb4b4}
+.box.tip{background:rgba(245,183,74,.1);color:#f7d89a}
+.box.wait{background:var(--inner);color:var(--muted)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#fff;color:#111b33;padding:10px 18px;border-radius:6px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div class="shell">
 
-<header>
-  <div class="wrap topbar">
-    <div class="brand">
-      <h1>Aegis Monitor</h1>
-      <span class="sep"></span>
-      <span class="sub">Production</span>
+  <header class="top">
+    <div class="brand">Aegis Monitor</div>
+    <div class="right">
+      <span class="who" id="uname"></span>
+      <button class="btn primary" id="open-add">Ajouter un site</button>
+      <button class="linkbtn" id="logout">Se déconnecter</button>
     </div>
-    <div class="topbar-right">
-      <span class="refresh mono" id="last-refresh"></span>
-      <button class="btn btn-primary" onclick="openModal()">Ajouter un site</button>
-    </div>
-  </div>
-</header>
+  </header>
 
-<main class="wrap">
-
-  <!-- Indicateurs -->
-  <section class="kpis" aria-label="Indicateurs">
-    <div class="kpi">
-      <div class="kpi-label">Sites surveillés</div>
-      <div class="kpi-value" id="total-sites">–</div>
+  <section class="panel summary" aria-live="polite">
+    <div>
+      <h1 id="headline">Un instant, je vérifie vos sites.</h1>
+      <p id="lead"></p>
     </div>
-    <div class="kpi">
-      <div class="kpi-label">Disponibilité globale</div>
-      <div class="kpi-value" id="uptime-percent">–</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">Incidents actifs</div>
-      <div class="kpi-value" id="active-incidents">–</div>
+    <div class="figures">
+      <div class="fig"><b id="total-sites">–</b><span>Sites surveillés</span></div>
+      <div class="fig" id="fig-up"><b id="uptime-percent">–</b><span>Disponibilité</span></div>
+      <div class="fig" id="fig-down"><b id="active-incidents">–</b><span>En panne</span></div>
     </div>
   </section>
 
-  <!-- Services -->
-  <section class="section">
-    <div class="section-head">
-      <h2>Services</h2>
-      <span class="count" id="services-count"></span>
-    </div>
-    <div class="panel">
-      <div class="cols" aria-hidden="true">
-        <div>Statut</div>
-        <div>Site</div>
-        <div class="num">Latence</div>
-        <div class="num">Dernière vérification</div>
-        <div></div>
-      </div>
-      <div id="services-list">
-        <div style="padding:20px; display:grid; gap:12px;">
-          <div class="skeleton" style="width:40%"></div>
-          <div class="skeleton" style="width:65%"></div>
-          <div class="skeleton" style="width:50%"></div>
-        </div>
-      </div>
-    </div>
-  </section>
+  <h2>Vos sites<small id="count"></small></h2>
+  <div class="grid" id="services-list"><div class="panel empty">Chargement en cours.</div></div>
 
-  <!-- Incidents -->
-  <section class="section">
-    <div class="section-head">
-      <h2>Historique des incidents</h2>
-    </div>
-    <div class="panel">
-      <div id="alerts-list">
-        <div class="empty">Aucun incident enregistré pour le moment.</div>
-      </div>
-    </div>
-  </section>
+  <h2>Historique des pannes</h2>
+  <div class="panel log" id="alerts-list"><div class="empty"><b>Aucune panne pour le moment</b>Si un site tombe, vous le verrez ici.</div></div>
 
-</main>
-
-<footer>
-  <div class="wrap">
-    <span>Aegis Monitor</span>
-    <span class="mono">v1.0.0 </span>
-  </div>
-</footer>
-
-<!-- Modal : ajouter un site -->
-<div id="add-modal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-  <div class="modal">
-    <h3 id="modal-title">Ajouter un site</h3>
-    <p>Le site sera vérifié automatiquement à intervalle régulier.</p>
-    <form id="add-form">
-      <div class="field">
-        <label for="site-name">Nom du site</label>
-        <input type="text" id="site-name" required placeholder="Ex : Boutique en ligne">
-      </div>
-      <div class="field">
-        <label for="site-url">URL complète</label>
-        <input type="url" id="site-url" required placeholder="https://exemple.com">
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" onclick="closeModal()">Annuler</button>
-        <button type="submit" class="btn btn-primary">Ajouter</button>
-      </div>
-    </form>
-  </div>
+  <p class="foot-note" id="refresh-note">La page se met à jour toute seule toutes les 15 secondes.</p>
 </div>
 
+<dialog id="add-modal">
+  <form id="add-form" method="dialog">
+    <h3>Ajouter un site à surveiller</h3>
+    <p class="sub">On vérifie régulièrement qu’il répond, et on vous prévient quand ce n’est plus le cas.</p>
+    <label for="site-name">Nom</label>
+    <input id="site-name" required placeholder="Par exemple : API de production" autocomplete="off">
+    <label for="site-url">Adresse</label>
+    <input id="site-url" type="url" required placeholder="https://monsite.com">
+    <div id="form-error" role="alert"></div>
+    <div class="dfoot">
+      <button type="button" class="btn" id="cancel-add">Annuler</button>
+      <button type="submit" class="btn primary">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="detail-modal"><div id="detail-body"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
 <script>
-  // --- UTILITAIRE : échappement HTML (les données viennent de l'API) ---
-  function esc(value) {
-    return String(value ?? '').replace(/[&<>"']/g, c => (
-      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-    ));
+const $ = id => document.getElementById(id);
+const token = () => localStorage.getItem('token');
+const auth = () => ({ 'Authorization': `Bearer ${token()}` });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isUp = s => s.status === 'UP';
+const gUrl = name => `http://localhost:3000/d/aegis-overview/aegis-monitor?var-site_name=${encodeURIComponent(name)}&from=now-1h&to=now`;
+let view = [];
+
+if (!token()) window.location.href = '/login';
+
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+
+/* Fenêtres et session */
+const addModal = $('add-modal'), detailModal = $('detail-modal');
+$('open-add').onclick = () => { $('form-error').textContent=''; addModal.showModal(); $('site-name').focus(); };
+$('cancel-add').onclick = () => addModal.close();
+[addModal, detailModal].forEach(m => m.addEventListener('click', e => { if (e.target === m) m.close(); }));
+$('logout').onclick = () => { localStorage.removeItem('token'); window.location.href = '/login'; };
+
+async function loadUserInfo(){
+  try {
+    const res = await fetch('/auth/me', { headers: auth() });
+    if (res.ok) { const u = await res.json(); $('uname').textContent = u.username; }
+  } catch (e) { console.error('Erreur chargement user:', e); }
+}
+
+/* Ajout et suppression */
+$('add-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const res = await fetch('/api/sites/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...auth() },
+      body: JSON.stringify({ url: $('site-url').value, name: $('site-name').value, expected_keyword: "" })
+    });
+    if (res.ok) { addModal.close(); $('add-form').reset(); toast('Site ajouté. La surveillance a commencé.'); updateDashboard(); }
+    else { const err = await res.json(); $('form-error').textContent = typeof err.detail === 'string' ? err.detail : "Impossible d’ajouter ce site pour le moment."; }
+  } catch { $('form-error').textContent = "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."; }
+});
+
+async function deleteSite(url){
+  if (!confirm(`Arrêter de surveiller ${url} ?`)) return;
+  try {
+    const res = await fetch(`/api/sites/?url=${encodeURIComponent(url)}`, { method: 'DELETE', headers: auth() });
+    if (res.ok) { detailModal.close(); toast('Ce site n’est plus surveillé.'); updateDashboard(); }
+  } catch {}
+}
+
+document.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]'); if (del) return deleteSite(del.dataset.del);
+  const det = e.target.closest('[data-detail]'); if (det) return openDetail(view[+det.dataset.detail]);
+  if (e.target.closest('[data-close]')) detailModal.close();
+});
+
+/* Détail d'un site */
+function openDetail(s){
+  if (!s) return;
+  const up = isUp(s), n = s.consecutive_failures || 0;
+  $('detail-body').innerHTML = `
+    <h3>${esc(s.name)}</h3>
+    <p class="sub">${esc(s.url)}</p>
+    <div class="kv">
+      <div class="metric"><span>État</span><b style="color:var(${up ? '--ok' : '--down'})">${up ? 'Fonctionne' : 'Ne répond plus'}</b></div>
+      <div class="metric"><span>Temps de réponse</span><b>${s.response_time_ms ? esc(s.response_time_ms) + ' ms' : 'Aucune réponse'}</b></div>
+    </div>
+    ${up ? '<div class="box wait">Tout va bien : la dernière vérification a réussi.</div>' : `
+      <div class="box err"><b>Ce que le serveur a répondu</b>${esc(s.error || 'Le site ne répond pas.')}${n ? ` (${n} ${n > 1 ? 'vérifications échouées' : 'vérification échouée'} de suite)` : ''}</div>
+      ${s.diagnosis ? `<div class="box tip"><b>Ce que suggère l’analyse automatique</b>${esc(s.diagnosis)}</div>` : '<div class="box wait">L’analyse est en cours, elle arrive dans quelques instants.</div>'}`}
+    <div class="dfoot">
+      <button class="btn danger" data-del="${esc(s.url)}">Arrêter la surveillance</button>
+      <a class="btn" href="${gUrl(s.name)}" target="_blank" rel="noopener" style="color:var(--text)">Voir les métriques</a>
+      <button class="btn primary" data-close>Fermer</button>
+    </div>`;
+  detailModal.showModal();
+}
+
+/* Rendu */
+function renderSummary(sites){
+  const total = sites.length, down = sites.filter(s => !isUp(s)).length;
+  const h = $('headline');
+  h.classList.toggle('bad', down > 0);
+  $('total-sites').textContent = total;
+  $('active-incidents').textContent = down;
+  $('uptime-percent').textContent = total ? Math.round(((total - down) / total) * 100) + ' %' : '–';
+  $('fig-down').className = 'fig' + (down ? ' bad' : '');
+  $('fig-up').className = 'fig' + (total && !down ? ' good' : '');
+  if (!total) { h.textContent = 'Vous ne surveillez aucun site pour l’instant.'; $('lead').textContent = 'Cliquez sur « Ajouter un site » pour commencer.'; }
+  else if (!down) { h.textContent = total === 1 ? 'Votre site fonctionne normalement.' : 'Tous vos sites fonctionnent normalement.'; $('lead').textContent = 'Aucun problème détecté pour le moment.'; }
+  else { h.textContent = down === 1 ? 'Un de vos sites ne répond plus.' : `${down} de vos sites ne répondent plus.`; $('lead').textContent = `Sur ${total} sites surveillés, ${total - down} fonctionnent. Ouvrez les détails pour comprendre la cause.`; }
+}
+
+function renderSites(sites){
+  view = [...sites].sort((a, b) => isUp(a) - isUp(b));
+  $('count').textContent = view.length ? `(${view.length})` : '';
+  const box = $('services-list');
+  if (!view.length) { box.innerHTML = '<div class="panel empty"><b>Aucun site pour l’instant</b>Ajoutez le premier avec le bouton en haut à droite.</div>'; return; }
+  box.innerHTML = view.map((s, i) => {
+    const up = isUp(s), n = s.consecutive_failures || 0;
+    const note = up ? 'Dernière vérification réussie.' : (s.error || 'Le site ne répond pas.');
+    return `<article class="panel card ${up ? '' : 'down'}">
+      <div class="head">
+        <div><div class="name">${esc(s.name)}</div><a class="addr" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></div>
+        <span class="badge">${up ? 'Fonctionne' : 'Ne répond plus'}</span>
+      </div>
+      <div class="metrics">
+        <div class="metric"><span>Temps de réponse</span><b>${s.response_time_ms ? esc(s.response_time_ms) + ' ms' : '–'}</b></div>
+        <div class="metric"><span>Échecs de suite</span><b>${n ? esc(n) : 'Aucun'}</b></div>
+      </div>
+      <div class="note">${esc(note)}</div>
+      <div class="acts">
+        <button data-detail="${i}">Détails</button>
+        <a href="${gUrl(s.name)}" target="_blank" rel="noopener">Métriques</a>
+        <button class="stop" data-del="${esc(s.url)}">Arrêter</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function renderAlerts(alerts){
+  const box = $('alerts-list');
+  if (!alerts.length) { box.innerHTML = '<div class="empty"><b>Aucune panne pour le moment</b>Si un site tombe, vous le verrez ici.</div>'; return; }
+  box.innerHTML = alerts.slice().reverse().map(a => {
+    const t = new Date(a.time).toLocaleString('fr-FR', { weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
+    return `<div class="inc">
+      <div class="when">${esc(t)}</div>
+      <div><div class="what">${esc(a.alert)}</div><p>${esc(a.summary)}</p>${a.diagnosis ? `<div class="tip">Piste de l’analyse automatique : ${esc(a.diagnosis)}</div>` : ''}</div>
+      <a class="go" href="${gUrl(a.target)}" target="_blank" rel="noopener">Voir les métriques</a>
+    </div>`;
+  }).join('');
+}
+
+/* Mise à jour */
+async function updateDashboard(){
+  if (!token()) return;
+  try {
+    const [sr, ar] = await Promise.all([
+      fetch('/api/sites/', { headers: auth() }),
+      fetch('/api/alerts/history')
+    ]);
+    if (!sr.ok || !ar.ok) throw new Error('API unreachable');
+    const sites = await sr.json();
+    const alerts = await ar.json();
+    renderSummary(sites); renderSites(sites); renderAlerts(alerts);
+    $('refresh-note').textContent = 'Dernière mise à jour à ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) + '. La page se met à jour toute seule toutes les 15 secondes.';
+  } catch (err) {
+    console.error('Erreur:', err);
+    $('refresh-note').textContent = 'Le serveur ne répond pas pour le moment. Nouvel essai dans 15 secondes.';
   }
+}
 
-  // --- GESTION DU MODAL ---
-  const modal = document.getElementById('add-modal');
-  function openModal() {
-    modal.classList.add('open');
-    document.getElementById('site-name').focus();
-  }
-  function closeModal() { modal.classList.remove('open'); }
-  modal.addEventListener('click', (e) => { if (e.target.id === 'add-modal') closeModal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-
-  document.getElementById('add-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = document.getElementById('site-name').value;
-    const url = document.getElementById('site-url').value;
-
-    try {
-      const res = await fetch('/api/sites/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, name, expected_keyword: "" })
-      });
-      if (res.ok) {
-        closeModal();
-        document.getElementById('add-form').reset();
-        updateDashboard();
-      } else {
-        const err = await res.json();
-        alert(err.message || "Erreur lors de l'ajout.");
-      }
-    } catch (err) {
-      alert("Erreur réseau. Vérifiez que le backend est en cours d'exécution.");
-    }
-  });
-
-  // --- SUPPRESSION D'UN SITE ---
-  async function deleteSite(url) {
-    if (!confirm(`Arrêter la surveillance de :\n${url} ?`)) return;
-    try {
-      const res = await fetch(`/api/sites/?url=${encodeURIComponent(url)}`, { method: 'DELETE' });
-      if (res.ok) updateDashboard();
-      else alert("Erreur lors de la suppression.");
-    } catch (err) {
-      alert("Erreur réseau");
-    }
-  }
-  document.getElementById('services-list').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-delete-url]');
-    if (btn) deleteSite(btn.dataset.deleteUrl);
-  });
-
-  const TRASH_ICON = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
-
-  // --- MISE À JOUR DU DASHBOARD ---
-  async function updateDashboard() {
-    try {
-      const [sitesRes, alertsRes] = await Promise.all([
-        fetch('/api/sites/'),
-        fetch('/api/alerts/history')
-      ]);
-
-      if (!sitesRes.ok || !alertsRes.ok) throw new Error("API unreachable");
-
-      const sites = await sitesRes.json();
-      const alerts = await alertsRes.json();
-
-      // 1. Liste des sites et KPI
-      const container = document.getElementById('services-list');
-      container.innerHTML = '';
-      let upCount = 0;
-
-      if (sites.length === 0) {
-        container.innerHTML = '<div class="empty">Aucun site surveillé. Ajoutez un site pour démarrer la surveillance.</div>';
-      }
-
-      sites.forEach(site => {
-        const isUp = site.status === 'UP';
-        if (isUp) upCount++;
-
-        const errorBlock = site.error ? `
-          <div class="svc-error mono">
-            <div>${esc(site.error)}</div>
-            <div class="fails">Échecs consécutifs : <strong>${esc(site.consecutive_failures)}</strong></div>
-          </div>` : '';
-
-        const div = document.createElement('div');
-        div.className = 'row-svc';
-        div.innerHTML = `
-          <div class="c-status">
-            <span class="status ${isUp ? 'up' : 'down'}"><span class="dot"></span>${isUp ? 'Opérationnel' : 'En panne'}</span>
-          </div>
-          <div class="c-main" style="min-width:0">
-            <div class="svc-name">${esc(site.name)}</div>
-            <a class="svc-url" href="${esc(site.url)}" target="_blank" rel="noopener noreferrer">${esc(site.url)}</a>
-            ${errorBlock}
-          </div>
-          <div class="c-lat num metric mono">${site.response_time_ms ? esc(site.response_time_ms) + ' ms' : '<span class="muted">N/A</span>'}</div>
-          <div class="c-time num metric mono">${site.last_checked_at ? new Date(site.last_checked_at).toLocaleTimeString('fr-FR') : '<span class="muted">Jamais</span>'}</div>
-          <div class="c-act" style="text-align:right">
-            <button class="icon-btn" data-delete-url="${esc(site.url)}" title="Arrêter la surveillance" aria-label="Arrêter la surveillance de ${esc(site.name)}">${TRASH_ICON}</button>
-          </div>
-        `;
-        container.appendChild(div);
-      });
-
-      const incidents = sites.length - upCount;
-      const uptime = sites.length > 0 ? Math.round((upCount / sites.length) * 100) : 0;
-
-      document.getElementById('total-sites').textContent = sites.length;
-      document.getElementById('services-count').textContent = `${upCount} sur ${sites.length} opérationnels`;
-
-      const uptimeEl = document.getElementById('uptime-percent');
-      uptimeEl.textContent = `${uptime}%`;
-      uptimeEl.style.color = sites.length === 0 ? '' : uptime === 100 ? 'var(--ok)' : uptime >= 50 ? 'var(--warn)' : 'var(--err)';
-
-      const incEl = document.getElementById('active-incidents');
-      incEl.textContent = incidents;
-      incEl.style.color = incidents > 0 ? 'var(--err)' : '';
-
-      // 2. Historique des alertes
-      const alertsContainer = document.getElementById('alerts-list');
-      if (alerts.length === 0) {
-        alertsContainer.innerHTML = '<div class="empty">Aucun incident enregistré pour le moment.</div>';
-      } else {
-        alertsContainer.innerHTML = '';
-        alerts.slice().reverse().forEach(alert => {
-          const isFiring = alert.status === 'firing';
-          const time = new Date(alert.time).toLocaleString('fr-FR');
-
-          const div = document.createElement('div');
-          div.className = `alert ${isFiring ? 'firing' : 'resolved'}`;
-          div.innerHTML = `
-            <div class="alert-bar"></div>
-            <div style="min-width:0">
-              <div class="alert-top">
-                <span class="alert-title">${esc(alert.alert)}</span>
-                <span class="badge">${isFiring ? 'En cours' : 'Résolu'}</span>
-                <span class="alert-time mono">${esc(time)}</span>
-              </div>
-              <p class="alert-summary">${esc(alert.summary)}</p>
-              <div class="alert-meta">
-                <a href="http://localhost:3000/d/aegis-overview/aegis-monitor" target="_blank" rel="noopener noreferrer">Voir les métriques dans Grafana</a>
-                <span>Cible <code class="mono">${esc(alert.target)}</code></span>
-              </div>
-            </div>
-          `;
-          alertsContainer.appendChild(div);
-        });
-      }
-
-      document.getElementById('last-refresh').textContent =
-        'Actualisé à ' + new Date().toLocaleTimeString('fr-FR');
-
-    } catch (error) {
-      console.error("Erreur de chargement:", error);
-      document.getElementById('services-list').innerHTML = `
-        <div class="error-banner">
-          Impossible de joindre l'API. Le moteur de monitoring est peut-être en cours de démarrage.
-        </div>`;
-    }
-  }
-
-  updateDashboard();
-  setInterval(updateDashboard, 15000);
+loadUserInfo();
+updateDashboard();
+setInterval(updateDashboard, 15000);
 </script>
 </body>
 </html>

@@ -5,12 +5,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import Counter, Histogram, make_asgi_app
 
-from app.api.alerts import router as alerts_router
 from app.api.sites import router as sites_router
+from app.api.alerts import router as alerts_router
+from app.api.auth import router as auth_router
 from app.probes.monitor import background_monitoring_task
 
 REQUEST_COUNT = Counter(
@@ -35,7 +36,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Aegis Monitor API",
-    description="Tableau de bord  de monitoring ",
+    description="Tableau de bord de monitoring",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -47,25 +48,42 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Routers
+app.include_router(sites_router)
+app.include_router(alerts_router)
+app.include_router(auth_router)
+
+# Fichiers statiques
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-INDEX_FILE = STATIC_DIR / "index.html"
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-@app.get("/")
-async def serve_dashboard():
-    if INDEX_FILE.exists():
-        return FileResponse(str(INDEX_FILE))
-    return {"error": "Dashboard file not found", "path": str(INDEX_FILE)}
+# Routes pages
+@app.get("/", response_class=HTMLResponse)
+async def root():
+    return RedirectResponse(url="/login")
 
 
-app.include_router(sites_router)
-app.include_router(alerts_router)
+@app.get("/login", response_class=HTMLResponse)
+async def login_page():
+    login_file = STATIC_DIR / "login.html"
+    if login_file.exists():
+        return FileResponse(str(login_file))
+    return {"error": "login.html not found"}
 
 
+@app.get("/dashboard", response_class=HTMLResponse)
+async def dashboard_page():
+    index_file = STATIC_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(str(index_file))
+    return {"error": "Dashboard file not found"}
+
+
+# Middleware métriques
 @app.middleware("http")
 async def metrics_middleware(request: Request, call_next):
     start_time = time.time()
@@ -81,6 +99,7 @@ async def metrics_middleware(request: Request, call_next):
     return response
 
 
+# Métriques Prometheus
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)
 

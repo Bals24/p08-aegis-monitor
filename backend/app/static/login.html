@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aegis Monitor - Connexion</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231f3a8a%22/><path d=%22M16 6l8 3v6c0 5-3.4 8.6-8 10-4.6-1.400-8-5-8-10V9z%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222.200%22 stroke-linejoin=%22round%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2130;--muted:#667085;--blue:#1f3a8a;--blue-hover:#18306f;--down:#b42318;--down-bg:#fef3f2;--ok:#16794a;--ok-bg:#ecfdf3}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{font-family:'Public Sans',system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.6;min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:32px 16px;
+  background:#0a1230 url('/static/images/fond.png') center/cover no-repeat fixed}
+/* Voile sombre : la photo reste visible mais ne gêne plus la lecture */
+body::before{content:"";position:fixed;inset:0;background:rgba(5,11,30,.62);z-index:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.wrap{position:relative;z-index:1;width:min(420px,100%)}
+.intro{text-align:center;color:#fff;margin-bottom:22px}
+.intro .brand{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.intro p{color:rgba(255,255,255,.8);margin-top:4px}
+
+.card{background:#fff;border-radius:10px;padding:32px;box-shadow:0 24px 70px rgba(2,6,20,.55)}
+h1{font-size:22px;line-height:1.3;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 8px;font-size:14px}
+label{display:block;font-weight:500;margin:16px 0 6px}
+input{width:100%;border:1px solid #cfd4dc;border-radius:6px;padding:11px 12px;background:#fff}
+input:focus{outline:2px solid var(--blue);border-color:transparent}
+.submit{width:100%;margin-top:22px;border:0;border-radius:6px;background:var(--blue);color:#fff;font-weight:600;padding:12px;cursor:pointer;transition:background .15s}
+.submit:hover{background:var(--blue-hover)}
+.submit:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:14px;padding:10px 12px;border-radius:6px;font-size:14px}
+.msg[hidden]{display:none}
+.msg.error{background:var(--down-bg);color:var(--down)}
+.msg.success{background:var(--ok-bg);color:var(--ok);margin:0 0 4px}
+.switch{margin-top:22px;padding-top:18px;border-top:1px solid #e9ecf2;color:var(--muted);font-size:14px;text-align:center}
+.switch button{border:0;background:none;color:var(--blue);font-weight:600;cursor:pointer;padding:0}
+.switch button:hover{text-decoration:underline}
+form[hidden]{display:none}
+@media(max-width:480px){.card{padding:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="intro">
+    <div class="brand">Aegis Monitor</div>
+    <p>Sachez tout de suite quand l’un de vos sites tombe.</p>
+  </div>
+
+  <div class="card">
+    <div id="success" class="msg success" role="status" hidden></div>
+
+    <form id="login-form">
+      <h1>Content de vous revoir</h1>
+      <p class="sub">Connectez-vous pour voir l’état de vos sites.</p>
+      <label for="login-username">Nom d’utilisateur ou adresse e-mail</label>
+      <input type="text" id="login-username" required autocomplete="username" placeholder="balisama ou email@exemple.com">
+      <label for="login-password">Mot de passe</label>
+      <input type="password" id="login-password" required autocomplete="current-password">
+      <div id="login-error" class="msg error" role="alert" hidden></div>
+      <button type="submit" class="submit">Se connecter</button>
+      <p class="switch">Pas encore de compte ? <button type="button" id="go-register">Créez-en un</button></p>
+    </form>
+
+    <form id="register-form" hidden>
+      <h1>Créer votre compte</h1>
+      <p class="sub">Quelques secondes suffisent pour commencer à surveiller vos sites.</p>
+      <label for="register-username">Nom d’utilisateur</label>
+      <input type="text" id="register-username" required autocomplete="username" placeholder="Par exemple : balisama">
+      <label for="register-email">Adresse e-mail</label>
+      <input type="email" id="register-email" required autocomplete="email">
+      <label for="register-password">Mot de passe</label>
+      <input type="password" id="register-password" required autocomplete="new-password">
+      <div id="register-error" class="msg error" role="alert" hidden></div>
+      <button type="submit" class="submit">Créer mon compte</button>
+      <p class="switch">Vous avez déjà un compte ? <button type="button" id="go-login">Connectez-vous</button></p>
+    </form>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const loginForm = $('login-form'), registerForm = $('register-form');
+
+function show(which){
+  loginForm.hidden = which !== 'login';
+  registerForm.hidden = which !== 'register';
+  $('login-error').hidden = true; $('register-error').hidden = true;
+  (which === 'login' ? $('login-username') : $('register-username')).focus();
+}
+$('go-register').onclick = () => { $('success').hidden = true; show('register'); };
+$('go-login').onclick = () => show('login');
+
+function fail(el, text){ el.textContent = text; el.hidden = false; }
+function detailText(err, fallback){ return typeof err.detail === 'string' ? err.detail : fallback; }
+const NETWORK = 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.';
+
+loginForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const errorDiv = $('login-error'), btn = loginForm.querySelector('.submit');
+  errorDiv.hidden = true; $('success').hidden = true; btn.disabled = true;
+  try {
+    const formData = new FormData();
+    formData.append('username', $('login-username').value);
+    formData.append('password', $('login-password').value);
+    const res = await fetch('/auth/login', { method: 'POST', body: formData });
+    if (res.ok) {
+      const data = await res.json();
+      localStorage.setItem('token', data.access_token);
+      window.location.href = '/dashboard';
+      return;
+    }
+    const err = await res.json();
+    fail(errorDiv, detailText(err, 'Connexion impossible. Vérifiez votre identifiant et votre mot de passe.'));
+  } catch { fail(errorDiv, NETWORK); }
+  btn.disabled = false;
+});
+
+registerForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const errorDiv = $('register-error'), btn = registerForm.querySelector('.submit');
+  errorDiv.hidden = true; btn.disabled = true;
+  try {
+    const res = await fetch('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: $('register-username').value,
+        email: $('register-email').value,
+        password: $('register-password').value
+      })
+    });
+    if (res.ok) {
+      registerForm.reset(); show('login');
+      const s = $('success'); s.textContent = 'Votre compte est créé. Vous pouvez maintenant vous connecter.'; s.hidden = false;
+    } else {
+      const err = await res.json();
+      fail(errorDiv, detailText(err, 'Impossible de créer le compte. Vérifiez les informations saisies.'));
+    }
+  } catch { fail(errorDiv, NETWORK); }
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>

@@ -1,18 +1,20 @@
 services:
-  # === BACKEND API (FastAPI) ===
   backend:
     build: ./backend
     container_name: aegis-backend
-    ports:               
+    ports:
       - "8000:8000"
     environment:
       - DATABASE_URL=postgresql://aegis:aegis@postgres:5432/aegis
       - PROMETHEUS_URL=http://prometheus:9090
       - OLLAMA_URL=http://ollama:11434
-      - KEYCLOAK_URL=http://keycloak:8080
-      - KEYCLOAK_REALM=aegis
-      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
-      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - JWT_SECRET_KEY=aegis-super-secret-key-2024
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USE_TLS=true
+      - SMTP_USER=fitiavanabals@gmail.com
+      - "SMTP_PASSWORD=rdnrwehkhhhymatp"
+      - EMAIL_FROM=fitiavanabals@gmail.com
     depends_on:
       - postgres
       - prometheus
@@ -20,20 +22,18 @@ services:
       - aegis-net
     restart: unless-stopped
 
-  # === BASE DE DONNÉES ===
   postgres:
     image: postgres:16-alpine
     container_name: aegis-postgres
     environment:
       POSTGRES_USER: aegis
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: aegis
       POSTGRES_DB: aegis
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
       - aegis-net
 
-  # === MÉTRIQUES (Prometheus) ===
   prometheus:
     image: prom/prometheus:v2.51.0
     container_name: aegis-prometheus
@@ -49,14 +49,13 @@ services:
     networks:
       - aegis-net
 
-  # === VISUALISATION (Grafana) ===
   grafana:
     image: grafana/grafana:10.4.1
     container_name: aegis-grafana
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=admin
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning
       - ./grafana/dashboards:/var/lib/grafana/dashboards
@@ -66,7 +65,6 @@ services:
     networks:
       - aegis-net
 
-  # === ALERTES ===
   alertmanager:
     image: prom/alertmanager:v0.27.0
     container_name: aegis-alertmanager
@@ -77,7 +75,6 @@ services:
     networks:
       - aegis-net
 
-  # === IA LOCALE (Ollama) ===
   ollama:
     image: ollama/ollama:latest
     container_name: aegis-ollama
@@ -88,35 +85,15 @@ services:
     networks:
       - aegis-net
 
-  # === IAM (Keycloak) ===
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
     container_name: aegis-keycloak
     command: start-dev
     environment:
       KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_PASSWORD:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: admin
     ports:
       - "8080:8080"
-    networks:
-      - aegis-net
-
-  # === REVERSE PROXY HTTPS (Caddy) ===
-  caddy:
-    image: caddy:2-alpine
-    container_name: aegis-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - backend
-      - grafana
     networks:
       - aegis-net
 
@@ -125,8 +102,6 @@ volumes:
   promdata:
   grafdata:
   ollama_data:
-  caddy_data:
-  caddy_config:
 
 networks:
   aegis-net:

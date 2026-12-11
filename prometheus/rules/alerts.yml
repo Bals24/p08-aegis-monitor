@@ -1,20 +1,11 @@
 groups:
-  - name: website_availability
+  - name: aegis_rules
     rules:
       - alert: SiteDownCritical
         expr: aegis_site_up == 0
-        for: 45s  # Attend 3 cycles de sonde (15s x 3) avant d'alerter
+        for: 15s
         labels:
           severity: critical
         annotations:
           summary: "🚨 Le site {{ $labels.name }} est en panne"
-          description: "Le site {{ $labels.url }} est inaccessible ou ne répond pas aux critères attendus depuis plus de 45 secondes."
-
-      - alert: SiteRecovered
-        expr: aegis_site_up == 1
-        for: 15s
-        labels:
-          severity: info
-        annotations:
-          summary: "🟢 Le site {{ $labels.name }} est de nouveau en ligne"
-          description: "Le site {{ $labels.url }} a récupéré et répond normalement."
+          description: "Le site {{ $labels.url }} est inaccessible depuis plus de 15 secondes."

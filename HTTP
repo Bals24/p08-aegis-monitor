@@ -1,0 +1,82 @@
+import httpx
+import logging
+
+logger = logging.getLogger("aegis.ai")
+
+
+async def get_root_cause_analysis(site_name: str, error_msg: str, status_code: int | None) -> str:
+    """
+    Diagnostic IA avec Llama 3 (8B paramètres).
+    Ce modèle est capable de vrai raisonnement, pas juste de copier des exemples.
+    """
+    
+    prompt = f"""Tu es un expert SRE (Site Reliability Engineering) senior avec 15 ans d'expérience.
+Un site web est en panne. Analyse les symptômes ci-dessous et donne un diagnostic précis.
+
+RÈGLES STRICTES :
+1. Analyse UNIQUEMENT les symptômes fournis, ne copie jamais d'exemple.
+2. Sois précis et technique (mentionne DNS, HTTP, SSL, timeout, etc. selon le cas).
+3. Réponds UNIQUEMENT en français.
+4. Format de réponse OBLIGATOIRE (2 lignes maximum) :
+   Cause : [une phrase technique précise]
+   Action : [une phrase d'action concrète]
+
+--- SYMPTÔMES À ANALYSER ---
+Site : {site_name}
+Erreur détectée : {error_msg}
+Code HTTP : {status_code if status_code else 'non reçu'}
+--- FIN DES SYMPTÔMES ---
+
+Diagnostic (en français, 2 lignes max) :"""
+
+    try:
+        async with httpx.AsyncClient(timeout=180.0) as client:
+            logger.info(f"🧠 Llama 3 analyse '{site_name}' (erreur: {error_msg})...")
+            
+            response = await client.post(
+                "http://ollama:11434/api/generate",
+                json={
+                    "model": "llama3:8b",
+                    "prompt": prompt,
+                    "stream": False,
+                    "options": {
+                        "num_predict": 200,
+                        "temperature": 0.4,  # Équilibré : créatif mais précis
+                        "top_p": 0.9,
+                        "repeat_penalty": 1.1,  # Empêche de radoter
+                    },
+                },
+            )
+            response.raise_for_status()
+            data = response.json()
+            raw = data.get("response", "").strip()
+            
+            # Nettoyage intelligent : extraire Cause et Action
+            lines = [l.strip() for l in raw.split("\n") if l.strip()]
+            cause_line = ""
+            action_line = ""
+            
+            for line in lines:
+                lower = line.lower()
+                if lower.startswith("cause"):
+                    cause_line = line.split(":", 1)[-1].strip() if ":" in line else line
+                elif lower.startswith("action"):
+                    action_line = line.split(":", 1)[-1].strip() if ":" in line else line
+            
+            if cause_line and action_line:
+                diagnosis = f"Cause : {cause_line} | Action : {action_line}"
+            else:
+                diagnosis = raw[:300]
+            
+            logger.info(f"🧠 Diagnostic Llama 3 : {diagnosis}")
+            return diagnosis
+
+    except httpx.ConnectError:
+        logger.error("❌ Ollama injoignable.")
+        return "Service IA injoignable (Ollama down)."
+    except httpx.TimeoutException:
+        logger.error("❌ Timeout IA (180s).")
+        return "Service IA trop lent (timeout)."
+    except Exception as e:
+        logger.error(f"❌ Erreur IA : {e}")
+        return f"Erreur IA : {str(e)[:80]}"
